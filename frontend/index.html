@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECA Shop - Enterprise Cloud Architecture</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f6fa; color: #333; }
+
+        /* Nav */
+        nav { background: #1a1a2e; color: white; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+        nav .brand { font-size: 1.2rem; font-weight: 600; letter-spacing: 1px; }
+        nav .brand span { color: #e94560; }
+        nav ul { list-style: none; display: flex; gap: 1.5rem; }
+        nav ul li a { color: #ccc; text-decoration: none; font-size: 0.9rem; transition: color .2s; }
+        nav ul li a:hover, nav ul li a.active { color: white; }
+
+        /* Layout */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Cards */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+        .card { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+        .card h3 { margin-bottom: .5rem; font-size: 1rem; }
+        .card .price { color: #e94560; font-weight: 700; font-size: 1.1rem; margin: .5rem 0; }
+        .card .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge-active { background: #e8f5e9; color: #2e7d32; }
+        .badge-pending { background: #fff3e0; color: #e65100; }
+        .badge-confirmed { background: #e3f2fd; color: #1565c0; }
+        .badge-delivered { background: #e8f5e9; color: #2e7d32; }
+        .badge-cancelled { background: #fce4ec; color: #c62828; }
+
+        /* Forms */
+        .form-card { background: white; border-radius: 10px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,.07); max-width: 520px; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: .4rem; color: #555; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: .6rem .9rem; border: 1px solid #ddd; border-radius: 6px;
+            font-size: 0.9rem; outline: none; transition: border .2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1a1a2e; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+        /* Buttons */
+        .btn { padding: .55rem 1.2rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity .2s, transform .1s; }
+        .btn:active { transform: scale(.98); }
+        .btn-primary { background: #1a1a2e; color: white; }
+        .btn-primary:hover { opacity: .85; }
+        .btn-danger { background: #e94560; color: white; }
+        .btn-danger:hover { opacity: .85; }
+        .btn-sm { padding: .35rem .8rem; font-size: 0.8rem; }
+        .btn-outline { background: transparent; border: 1px solid #1a1a2e; color: #1a1a2e; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #1a1a2e; color: white; padding: .75rem 1rem; text-align: left; font-size: 0.85rem; }
+        td { padding: .7rem 1rem; border-bottom: 1px solid #f0f0f0; font-size: 0.875rem; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafafa; }
+
+        /* Misc */
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+        .page-header h2 { font-size: 1.4rem; }
+        .toast { position: fixed; bottom: 2rem; right: 2rem; padding: .8rem 1.4rem; border-radius: 8px; color: white; font-size: .9rem; font-weight: 500; z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        .toast-success { background: #2e7d32; }
+        .toast-error { background: #c62828; }
+        .loading { text-align: center; padding: 3rem; color: #999; }
+        .empty { text-align: center; padding: 3rem; color: #aaa; font-size: 0.9rem; }
+        .tag { display: inline-block; background: #f0f0f0; color: #555; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+        .order-items-cell { max-width: 220px; }
+        .gap { gap: .6rem; display: flex; }
+        h4 { margin-bottom: 1rem; color: #1a1a2e; }
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.2rem; color: #1a1a2e; }
+        .info-row { display: flex; gap: 2rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .info-box { background: white; border-radius: 8px; padding: 1.2rem 1.8rem; box-shadow: 0 2px 8px rgba(0,0,0,.07); min-width: 160px; }
+        .info-box .val { font-size: 1.8rem; font-weight: 700; color: #1a1a2e; }
+        .info-box .lbl { font-size: 0.8rem; color: #888; margin-top: 2px; }
+        .product-img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+        .no-img { width: 40px; height: 40px; background: #eee; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        select.status-select { padding: 4px 8px; border-radius: 4px; border: 1px solid #ddd; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="brand">ECA <span>SHOP</span></div>
+    <ul>
+        <li><a href="#" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+        <li><a href="#" class="nav-link" data-page="users">Users</a></li>
+        <li><a href="#" class="nav-link" data-page="products">Products</a></li>
+        <li><a href="#" class="nav-link" data-page="orders">Orders</a></li>
+    </ul>
+</nav>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Dashboard -->
+<div id="page-dashboard" class="page active container">
+    <h2 style="margin-bottom:1.5rem">Dashboard</h2>
+    <div class="info-row" id="dash-stats">
+        <div class="info-box"><div class="val" id="stat-users">-</div><div class="lbl">Total Users</div></div>
+        <div class="info-box"><div class="val" id="stat-products">-</div><div class="lbl">Total Products</div></div>
+        <div class="info-box"><div class="val" id="stat-orders">-</div><div class="lbl">Total Orders</div></div>
+    </div>
+    <div class="info-row">
+        <div class="info-box" style="flex:1">
+            <div class="section-title">Service Health</div>
+            <table style="width:100%">
+                <tr><th>Service</th><th>Port</th><th>Status</th></tr>
+                <tr><td>Config Server</td><td>8888</td><td><span class="badge badge-active">Running</span></td></tr>
+                <tr><td>Eureka Server</td><td>8761</td><td><span class="badge badge-active">Running</span></td></tr>
+                <tr><td>API Gateway</td><td>8080</td><td><span class="badge badge-active">Running</span></td></tr>
+                <tr><td>User Service</td><td>8081</td><td><span id="health-user" class="badge">Checking...</span></td></tr>
+                <tr><td>Product Service</td><td>8082</td><td><span id="health-product" class="badge">Checking...</span></td></tr>
+                <tr><td>Order Service</td><td>8083</td><td><span id="health-order" class="badge">Checking...</span></td></tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Users Page -->
+<div id="page-users" class="page container">
+    <div class="page-header">
+        <h2>Users</h2>
+        <button class="btn btn-primary" onclick="openUserForm()">+ Add User</button>
+    </div>
+
+    <!-- Add User Form -->
+    <div id="user-form-wrap" style="display:none; margin-bottom:2rem">
+        <div class="form-card">
+            <h4>Create New User</h4>
+            <div class="form-row">
+                <div class="form-group"><label>Full Name</label><input id="u-name" type="text" placeholder="John Doe"></div>
+                <div class="form-group"><label>Email</label><input id="u-email" type="email" placeholder="john@email.com"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Password</label><input id="u-password" type="password" placeholder="Password"></div>
+                <div class="form-group"><label>Phone</label><input id="u-phone" type="text" placeholder="+94 77 000 0000"></div>
+            </div>
+            <div class="form-group"><label>Address</label><input id="u-address" type="text" placeholder="123 Main St, Colombo"></div>
+            <div class="gap">
+                <button class="btn btn-primary" onclick="createUser()">Save User</button>
+                <button class="btn btn-outline" onclick="closeUserForm()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody id="users-table-body"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Products Page -->
+<div id="page-products" class="page container">
+    <div class="page-header">
+        <h2>Products</h2>
+        <button class="btn btn-primary" onclick="openProductForm()">+ Add Product</button>
+    </div>
+
+    <!-- Add Product Form -->
+    <div id="product-form-wrap" style="display:none; margin-bottom:2rem">
+        <div class="form-card" style="max-width:600px">
+            <h4>Add New Product</h4>
+            <div class="form-row">
+                <div class="form-group"><label>Product Name</label><input id="p-name" type="text" placeholder="Wireless Headphones"></div>
+                <div class="form-group"><label>Category</label><input id="p-category" type="text" placeholder="Electronics"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Price (USD)</label><input id="p-price" type="number" step="0.01" placeholder="29.99"></div>
+                <div class="form-group"><label>Stock Qty</label><input id="p-stock" type="number" placeholder="100"></div>
+            </div>
+            <div class="form-group"><label>Description</label><textarea id="p-desc" rows="3" placeholder="Product description..."></textarea></div>
+            <div class="form-group"><label>Product Image (stored in GCS)</label><input id="p-image" type="file" accept="image/*"></div>
+            <div class="gap">
+                <button class="btn btn-primary" onclick="createProduct()">Save Product</button>
+                <button class="btn btn-outline" onclick="closeProductForm()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="products-table-body"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Orders Page -->
+<div id="page-orders" class="page container">
+    <div class="page-header">
+        <h2>Orders</h2>
+        <button class="btn btn-primary" onclick="openOrderForm()">+ Place Order</button>
+    </div>
+
+    <!-- Place Order Form -->
+    <div id="order-form-wrap" style="display:none; margin-bottom:2rem">
+        <div class="form-card" style="max-width:600px">
+            <h4>Place New Order</h4>
+            <div class="form-row">
+                <div class="form-group"><label>User ID</label><input id="o-userid" type="number" placeholder="1"></div>
+                <div class="form-group"><label>User Email</label><input id="o-email" type="email" placeholder="user@email.com"></div>
+            </div>
+            <div class="form-group"><label>Shipping Address</label><input id="o-address" type="text" placeholder="123 Street, City"></div>
+            <div class="form-group"><label>Notes</label><input id="o-notes" type="text" placeholder="Leave at door"></div>
+            <div class="section-title" style="margin-top:1rem">Order Items</div>
+            <div id="order-items-container">
+                <div class="order-item-row form-row" style="margin-bottom:.5rem">
+                    <div class="form-group"><label>Product ID</label><input type="number" class="oi-pid" placeholder="1"></div>
+                    <div class="form-group"><label>Product Name</label><input type="text" class="oi-pname" placeholder="Headphones"></div>
+                    <div class="form-group"><label>Qty</label><input type="number" class="oi-qty" placeholder="1" min="1"></div>
+                    <div class="form-group"><label>Unit Price</label><input type="number" class="oi-price" step="0.01" placeholder="29.99"></div>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="addOrderItemRow()" style="margin-bottom:1rem">+ Add Item</button>
+            <div class="gap">
+                <button class="btn btn-primary" onclick="createOrder()">Place Order</button>
+                <button class="btn btn-outline" onclick="closeOrderForm()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Order ID</th><th>User</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="orders-table-body"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // ── CONFIG ──────────────────────────────────────────────────────────────
+    const API_USERS    = 'http://localhost:8081';
+    const API_PRODUCTS = 'http://localhost:8082';
+    const API_ORDERS   = 'http://localhost:8083'; // Change to your GCP Load Balancer IP
+
+    // ── NAVIGATION ──────────────────────────────────────────────────────────
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', e => {
+            e.preventDefault();
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            link.classList.add('active');
+            const page = link.dataset.page;
+            document.getElementById('page-' + page).classList.add('active');
+            if (page === 'users') loadUsers();
+            if (page === 'products') loadProducts();
+            if (page === 'orders') loadOrders();
+            if (page === 'dashboard') loadDashboard();
+        });
+    });
+
+    // ── TOAST ───────────────────────────────────────────────────────────────
+    function toast(msg, type = 'success') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = `toast toast-${type} show`;
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ── API HELPER ──────────────────────────────────────────────────────────
+   async function api(method, path, body = null, isForm = false) {
+        let baseUrl;
+        if (path.startsWith('/api/users')) baseUrl = API_USERS;
+        else if (path.startsWith('/api/products')) baseUrl = API_PRODUCTS;
+        else if (path.startsWith('/api/orders')) baseUrl = API_ORDERS;
+        else baseUrl = API_USERS;
+
+        const opts = { method, headers: {} };
+        if (body && !isForm) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+        if (body && isForm) opts.body = body;
+        const res = await fetch(baseUrl + path, opts);
+        if (!res.ok) { const err = await res.text(); throw new Error(err || res.statusText); }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+    // ── DASHBOARD ───────────────────────────────────────────────────────────
+    async function loadDashboard() {
+        try {
+            const [users, products, orders] = await Promise.allSettled([
+                api('GET', '/api/users'), api('GET', '/api/products'), api('GET', '/api/orders')
+            ]);
+            document.getElementById('stat-users').textContent = users.status === 'fulfilled' ? users.value.length : '–';
+            document.getElementById('stat-products').textContent = products.status === 'fulfilled' ? products.value.length : '–';
+            document.getElementById('stat-orders').textContent = orders.status === 'fulfilled' ? orders.value.length : '–';
+        } catch (e) {}
+
+        ['user', 'product', 'order'].forEach(async svc => {
+            const el = document.getElementById('health-' + svc);
+            try {
+                await api('GET', `/api/${svc}s/health`);
+                el.textContent = 'UP'; el.className = 'badge badge-active';
+            } catch {
+                el.textContent = 'DOWN'; el.className = 'badge badge-cancelled';
+            }
+        });
+    }
+
+    // ── USERS ───────────────────────────────────────────────────────────────
+    function openUserForm() { document.getElementById('user-form-wrap').style.display = 'block'; }
+    function closeUserForm() { document.getElementById('user-form-wrap').style.display = 'none'; }
+
+    async function loadUsers() {
+        const tbody = document.getElementById('users-table-body');
+        tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+        try {
+            const users = await api('GET', '/api/users');
+            if (!users.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No users yet.</td></tr>'; return; }
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.phone || '–'}</td>
+                    <td><span class="tag">${u.role}</span></td>
+                    <td>${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '–'}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button></td>
+                </tr>`).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Error loading users: ${e.message}</td></tr>`;
+        }
+    }
+
+    async function createUser() {
+        const body = {
+            name: document.getElementById('u-name').value,
+            email: document.getElementById('u-email').value,
+            password: document.getElementById('u-password').value,
+            phone: document.getElementById('u-phone').value,
+            address: document.getElementById('u-address').value,
+        };
+        if (!body.name || !body.email || !body.password) { toast('Name, email, password required', 'error'); return; }
+        try {
+            await api('POST', '/api/users', body);
+            toast('User created!'); closeUserForm(); loadUsers();
+        } catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    async function deleteUser(id) {
+        if (!confirm('Delete this user?')) return;
+        try { await api('DELETE', `/api/users/${id}`); toast('User deleted!'); loadUsers(); }
+        catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    // ── PRODUCTS ─────────────────────────────────────────────────────────────
+    function openProductForm() { document.getElementById('product-form-wrap').style.display = 'block'; }
+    function closeProductForm() { document.getElementById('product-form-wrap').style.display = 'none'; }
+
+    async function loadProducts() {
+        const tbody = document.getElementById('products-table-body');
+        tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+        try {
+            const products = await api('GET', '/api/products');
+            if (!products.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No products yet.</td></tr>'; return; }
+            tbody.innerHTML = products.map(p => `
+                <tr>
+                    <td>${p.imageUrl ? `<img src="${p.imageUrl}" class="product-img" onerror="this.style.display='none'">` : '<div class="no-img">📦</div>'}</td>
+                    <td><strong>${p.name}</strong><br><small style="color:#999">${p.description ? p.description.substring(0,40) + '...' : ''}</small></td>
+                    <td><span class="tag">${p.category || 'N/A'}</span></td>
+                    <td><strong>$${parseFloat(p.price).toFixed(2)}</strong></td>
+                    <td>${p.stockQuantity}</td>
+                    <td><span class="badge badge-active">${p.status}</span></td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button></td>
+                </tr>`).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Error: ${e.message}</td></tr>`;
+        }
+    }
+
+    async function createProduct() {
+        const name = document.getElementById('p-name').value;
+        const price = document.getElementById('p-price').value;
+        const imageFile = document.getElementById('p-image').files[0];
+
+        if (!name || !price) { toast('Name and price required', 'error'); return; }
+
+        try {
+            if (imageFile) {
+                const form = new FormData();
+                form.append('name', name);
+                form.append('price', price);
+                form.append('description', document.getElementById('p-desc').value);
+                form.append('stockQuantity', document.getElementById('p-stock').value || '0');
+                form.append('category', document.getElementById('p-category').value);
+                form.append('image', imageFile);
+                await api('POST', '/api/products/with-image', form, true);
+            } else {
+                await api('POST', '/api/products', {
+                    name, price: parseFloat(price),
+                    description: document.getElementById('p-desc').value,
+                    stockQuantity: parseInt(document.getElementById('p-stock').value) || 0,
+                    category: document.getElementById('p-category').value,
+                });
+            }
+            toast('Product created!'); closeProductForm(); loadProducts();
+        } catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Delete this product?')) return;
+        try { await api('DELETE', `/api/products/${id}`); toast('Product deleted!'); loadProducts(); }
+        catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    // ── ORDERS ───────────────────────────────────────────────────────────────
+    function openOrderForm() { document.getElementById('order-form-wrap').style.display = 'block'; }
+    function closeOrderForm() { document.getElementById('order-form-wrap').style.display = 'none'; }
+
+    function addOrderItemRow() {
+        const container = document.getElementById('order-items-container');
+        const row = document.createElement('div');
+        row.className = 'order-item-row form-row';
+        row.style.marginBottom = '.5rem';
+        row.innerHTML = `
+            <div class="form-group"><label>Product ID</label><input type="number" class="oi-pid" placeholder="1"></div>
+            <div class="form-group"><label>Product Name</label><input type="text" class="oi-pname" placeholder="Product"></div>
+            <div class="form-group"><label>Qty</label><input type="number" class="oi-qty" placeholder="1" min="1"></div>
+            <div class="form-group"><label>Unit Price</label><input type="number" class="oi-price" step="0.01" placeholder="0.00"></div>`;
+        container.appendChild(row);
+    }
+
+    async function loadOrders() {
+        const tbody = document.getElementById('orders-table-body');
+        tbody.innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+        try {
+            const orders = await api('GET', '/api/orders');
+            if (!orders.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No orders yet.</td></tr>'; return; }
+            const statusColors = { PENDING: 'badge-pending', CONFIRMED: 'badge-confirmed', SHIPPED: 'badge-confirmed', DELIVERED: 'badge-delivered', CANCELLED: 'badge-cancelled' };
+            tbody.innerHTML = orders.map(o => `
+                <tr>
+                    <td><small>${o.id.substring(0,10)}...</small></td>
+                    <td>${o.userEmail || 'User #' + o.userId}</td>
+                    <td class="order-items-cell">${(o.items || []).map(i => `<span class="tag">${i.productName} x${i.quantity}</span>`).join('')}</td>
+                    <td><strong>$${parseFloat(o.totalAmount).toFixed(2)}</strong></td>
+                    <td>
+                        <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value)">
+                            ${['PENDING','CONFIRMED','SHIPPED','DELIVERED','CANCELLED'].map(s =>
+                                `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td>${new Date(o.createdAt).toLocaleDateString()}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Delete</button></td>
+                </tr>`).join('');
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty">Error: ${e.message}</td></tr>`;
+        }
+    }
+
+    async function createOrder() {
+        const rows = document.querySelectorAll('.order-item-row');
+        const items = [];
+        rows.forEach(row => {
+            const pid = row.querySelector('.oi-pid').value;
+            const pname = row.querySelector('.oi-pname').value;
+            const qty = row.querySelector('.oi-qty').value;
+            const price = row.querySelector('.oi-price').value;
+            if (pid && qty && price) items.push({ productId: parseInt(pid), productName: pname, quantity: parseInt(qty), unitPrice: parseFloat(price) });
+        });
+        if (!items.length) { toast('Add at least one item', 'error'); return; }
+        const body = {
+            userId: parseInt(document.getElementById('o-userid').value) || 1,
+            userEmail: document.getElementById('o-email').value,
+            shippingAddress: document.getElementById('o-address').value,
+            notes: document.getElementById('o-notes').value,
+            items
+        };
+        try {
+            await api('POST', '/api/orders', body);
+            toast('Order placed!'); closeOrderForm(); loadOrders();
+        } catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    async function updateOrderStatus(id, status) {
+        try { await api('PATCH', `/api/orders/${id}/status`, { status }); toast('Status updated!'); }
+        catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    async function deleteOrder(id) {
+        if (!confirm('Delete this order?')) return;
+        try { await api('DELETE', `/api/orders/${id}`); toast('Order deleted!'); loadOrders(); }
+        catch (e) { toast('Error: ' + e.message, 'error'); }
+    }
+
+    // ── INIT ─────────────────────────────────────────────────────────────────
+    loadDashboard();
+</script>
+</body>
+</html>
