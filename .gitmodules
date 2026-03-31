@@ -1,0 +1,21 @@
+[submodule "api-gateway"]
+	path = api-gateway
+	url = https://github.com/ayeshaushani/api-gateway.git
+[submodule "config-server"]
+	path = config-server
+	url = https://github.com/ayeshaushani/config-servers.git
+[submodule "eureka-server"]
+	path = eureka-server
+	url = https://github.com/ayeshaushani/eureka-servers.git
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/ayeshaushani/frontend.git
+[submodule "order-service"]
+	path = order-service
+	url = https://github.com/ayeshaushani/order-service.git
+[submodule "product-service"]
+	path = product-service
+	url = https://github.com/ayeshaushani/product-service.git
+[submodule "user-service"]
+	path = user-service
+	url = https://github.com/ayeshaushani/user-service.git
