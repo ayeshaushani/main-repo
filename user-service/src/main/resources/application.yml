@@ -4,13 +4,17 @@ server:
 spring:
   application:
     name: user-service
+
+  #  Config Server disabled (not running in your VM)
   config:
-    import: optional:configserver:http://localhost:8888
+    import: optional:configserver:
+
   datasource:
     url: jdbc:mysql://localhost:3306/user_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -19,15 +23,17 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQL8Dialect
 
+#  Disable Eureka (since you're running standalone, not microservice cluster)
 eureka:
   client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-  instance:
-    prefer-ip-address: true
+    enabled: false
 
 management:
   endpoints:
     web:
       exposure:
         include: "*"
+
+# IMPORTANT (FIX FOR GCP ACCESS)
+server:
+  address: 0.0.0.0
